@@ -245,7 +245,7 @@ const PAGES = {
     const [s, teachers] = SUBJECTS[i], t = TYPES[j];
     add(el('h2', { textContent: `${s}: ${t}` }));
     const list = teachers.map(n => ['الأستاذ(ة): ' + n, linkFor(s, t, n)]);
-    list.push(LANASRI);
+    if (t !== 'ملخصات الدروس') list.push(LANASRI);
     list.forEach(([text, href]) => add(el('a', { className: 'btn wide', href, textContent: '▶ ' + text, target: '_blank', rel: 'noopener' })));
   }
 };

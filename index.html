@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="google-site-verification" content="5MUOR7NPjTqkPvgz97MrVkC-FyO5WTzYXqLkKNDT85U" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>تطبيق العباقرة للفصل الثاني 3AM</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;letter-spacing:normal}
+body{font-family:Cairo,Tahoma,Arial,sans-serif;font-size:clamp(16px,1.1vw + 12px,30px);line-height:1.8}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;padding:5.5em 1em}
+.yellow{background:#e8a91d;color:#000}.blue{background:#1557b0;color:#fff}.black{background:#000;color:#fff}
+.gray{background:#8b9096;color:#000}.green{background:#17803d;color:#fff}.brown{background:#b5651d;color:#fff}
+h1,h2{text-align:center;font-weight:800}h1{font-size:1.6em}h2{font-size:1.3em}
+p{text-align:center;max-width:32em}
+button,a.btn,input{font:inherit;border:0;border-radius:.7em;padding:.7em 1em}
+button,a.btn{background:#fff;color:#000;cursor:pointer;font-weight:800;text-decoration:none;text-align:center}
+.wide{width:min(100%,28em)}
+.row{display:flex;gap:.8em;flex-wrap:wrap;justify-content:center}
+.box{background:#fff;color:#000;border-radius:.7em;padding:.8em 1em;width:min(100%,28em)}
+.box input[type=range]{width:100%;padding:0;direction:ltr}
+input{width:min(100%,28em);background:#fff;color:#000;border:2px solid #888}
+.black input.dark{background:#000;color:#fff;border-color:#fff}
+.corner{position:fixed;font-size:.85em}
+.tr{top:calc(.6em + env(safe-area-inset-top));right:.6em}
+.tl{top:calc(.6em + env(safe-area-inset-top));left:.6em}
+.bl{bottom:calc(.6em + env(safe-area-inset-bottom));left:.6em}
+.br{bottom:calc(.6em + env(safe-area-inset-bottom));right:.6em}
+button.clear{background:transparent;color:#fff;display:flex;align-items:center;gap:.4em}
+button.gear{background:#d5d7da;color:#555}
+:focus-visible{outline:4px solid #00e5ff;outline-offset:3px}
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:8}
+#toast{position:fixed;bottom:5em;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:.6em 1.2em;border-radius:.7em;display:none;z-index:9;width:max-content;max-width:90%}
+#offline{position:fixed;inset:0;background:#000;color:#fff;display:none;align-items:center;justify-content:center;z-index:10}
+/* حساب معدلي */
+button.green{background:#17803d;color:#fff;border:2px solid #fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;font-size:.85em;text-align:center}
+.grid input{width:100%;padding:.4em;text-align:center}
+.result{text-align:center}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="dim"></div>
+<div id="toast" role="status"></div>
+<div id="offline"><p>⚠️ خطأ في الاتصال<br>تحقق من الشبكة ثم أعد المحاولة</p></div>
+<script>
+'use strict';
+/* ===== 1) الإعدادات: عدّل هنا ===== */
+const CONFIG = {
+  email: 'blackblak@gmail.com',  // بريد المطور
+  dbUrl: '',  // ضع هنا رابط Firebase Realtime Database ليعمل الكود مرة واحدة
+  keyHashes: [  // بصمات الأكواد وليست الأكواد نفسها
+    '0ea9fcb0095f9287dc19953ad9560123b71bb306e4af5cbf56c529c130838a36',
+    '92e81074be621cf810869d0de0d320607cf4a265cdde57b43b2a2456dd4991aa',
+    '100bf90573563d6554f9b25fc8fd901dcf114cacc7d04b88d69da3c5a96dca01',
+    '821b00cf44c75370f47c9cca91d58c6bfdbd07f9fdfd4acd2e11dc27488947a4',
+    '6d62113c339a3aa02a06b47bb0596c62edf4f7015bf4d793813d5815daf540b2',
+    'c291379b978fea89d535ff9fcf092ebca9d7eebfedbd893cca39e15cbce7188c',
+    '23f68a13380a18ffb024ca2f3c7c1c39fb34b43e1e860dd78d5b191ac591fca8'
+  ]
+};
+
+/* ===== 2) المواد والأساتذة ===== */
+const LANASRI = ['الأستاذ لعناصري', 'https://www.youtube.com/@lanasri'];
+const SUBJECTS = [
+  ['اللغة العربية', ['أبو شاكر لعبودي']],
+  ['الرياضيات', ['سليم مختارة', 'زكرياء']],
+  ['اللغة الفرنسية', ['لحظة فرنسية', 'نجاح ايديكاسيون']],
+  ['العلوم الطبيعية', ['الفايدي']],
+  ['اللغة الإنجليزية', ['أماني ستادي زون', 'ايليس']],
+  ['الفيزياء', ['حمياني']],
+  ['التاريخ والجغرافيا', ['محمود محمد']],
+  ['التربية المدنية', ['محمود محمد']],
+  ['التربية الإسلامية', ['رمضانية يوسف']]
+];
+const TYPES = ['مراجعة الفرض', 'مراجعة الاختبار', 'ملخصات الدروس'];
+// روابط مباشرة. المفتاح: المادة|النوع|الأستاذ
+const DIRECT = {
+  'اللغة العربية|مراجعة الاختبار|أبو شاكر لعبودي': 'https://www.youtube.com/watch?v=Fc8RsM-K24M',
+  'اللغة العربية|ملخصات الدروس|أبو شاكر لعبودي': 'https://www.youtube.com/channel/UCvzDraITV7zbpHiNoaDd78g',
+  'الفيزياء|مراجعة الاختبار|حمياني': 'https://www.youtube.com/watch?v=DPzAQiQ_jgg'
+};
+const linkFor = (s, t, name) => DIRECT[`${s}|${t}|${name}`] ||
+  'https://www.youtube.com/results?search_query=' +
+  encodeURIComponent(`${name} ${s} السنة الثالثة متوسط ${t} الفصل الثاني`);
+
+/* ===== 3) التخزين ===== */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let accounts = load('accounts', []);
+let unlocked = load('unlocked2', false);
+let volume = load('volume', 50);
+let light = load('light', 100);
+let method = 'login';
+
+/* ===== 4) أدوات البناء ===== */
+const app = document.getElementById('app');
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+const btn = (text, onclick, cls = 'wide', color) => {
+  const b = el('button', { textContent: text, className: cls, onclick });
+  if (color) b.style.color = color;
+  return b;
+};
+const go = page => { if (location.hash === '#' + page) render(); else location.hash = page; };
+const add = (...n) => app.append(...n);
+let timer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(timer);
+  timer = setTimeout(() => t.style.display = 'none', 1800);
+}
+function fullScreen() {
+  const d = document, r = d.documentElement;
+  if (d.fullscreenElement) d.exitFullscreen();
+  else if (r.requestFullscreen) r.requestFullscreen();
+  else toast('في الآيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»');
+}
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// حجز الكود في قاعدة البيانات: تقبل الكتابة أول مرة فقط
+async function claim(code) {
+  try {
+    const id = await sha256('used:' + code);
+    const url = `${CONFIG.dbUrl.replace(/\/+$/, '')}/used/${id}.json`;
+    return (await fetch(url, { method: 'PUT', body: 'true' })).status;
+  } catch { return 0; }
+}
+function start(how) {
+  method = how;
+  if (!unlocked) go('key');
+  else if (how === 'google') linkGoogle();
+  else if (how === 'account') go('account');
+  else go('form');
+}
+function linkGoogle() {
+  toast('يتم ربط الحساب');
+  setTimeout(() => {
+    if (!accounts.some(a => a.google)) accounts.push({ name: 'حساب', last: 'جوجل', google: true });
+    save('accounts', accounts); go('subjects');
+  }, 1800);
+}
+
+/* ===== 5) الواجهات ===== */
+const PAGES = {
+  home() {
+    const chat = btn('', () => go('contact'), 'corner tl clear');
+    chat.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 2C6.4 2 2 6.1 2 11.6c0 2.9 1.2 5.3 3.1 7V22l3-1.7c1.2.4 2.5.6 3.9.6 5.6 0 10-4.1 10-9.3S17.6 2 12 2z"/><path fill="none" stroke="#1877f2" stroke-width="2" d="M6 14l4-4 3 3 5-4"/></svg><span>تواصل معنا</span>';
+    add(btn('⚙️', () => go('settings'), 'corner tr gear'), chat,
+      el('h1', { textContent: 'تطبيق العباقرة للفصل الثاني 3AM' }),
+      btn('تسجيل الدخول', () => start('login'), 'wide', '#0a7d2c'),
+      btn('الإكمال مع جوجل', () => start('google'), 'wide', '#c85a00'),
+      btn('💡 حول التطبيق', () => go('about'), 'corner bl', '#0b57d0'),
+      btn('📄📄 ملاحظات', () => go('notes'), 'corner br', '#7a4a1d'));
+  },
+  about() {
+    add(el('p', { textContent: 'إذا خذلك الفصل الأول فهذا التطبيق لك، لتستعيد شغفك وتواصل للسنة الرابعة متوسط إن شاء الله' }),
+      el('div', { className: 'row' },
+        btn('🎮 المزيد من الألعاب', () => toast('قريباً'), '', '#0a7d2c'),
+        btn('تواصل معنا', () => go('contact'), '')));
+  },
+  contact() {
+    const mail = CONFIG.email;
+    add(el('h2', { textContent: 'تواصل معنا' }));
+    add(mail ? el('a', { className: 'btn wide', href: 'mailto:' + mail, textContent: mail, style: 'background:none;color:#2ee66b' })
+             : el('p', { textContent: 'لم يُضف البريد الإلكتروني بعد', style: 'color:#2ee66b' }));
+  },
+  notes() {
+    add(el('p', { textContent: 'هذا التطبيق يحتاج إلى الإنترنت، ويجب عليك التواصل مع المطور لشراء مفتاح (كود) للدخول إلى التطبيق' }),
+      btn('تواصل معنا', () => go('contact')));
+  },
+  settings() {
+    add(el('h2', { textContent: 'الإعدادات' }));
+    const slider = (label, value, onChange) => {
+      const out = el('b', { textContent: value + '%' });
+      const input = el('input', { type: 'range', min: 0, max: 100, value, ariaLabel: label });
+      input.oninput = () => { out.textContent = input.value + '%'; onChange(+input.value); };
+      return el('div', { className: 'box' }, label + ' ', out, input);
+    };
+    add(slider('🔊 الصوت', volume, v => { volume = v; save('volume', v); }),
+      slider('☀️ السطوع', light, v => { light = v; save('light', v); dim(); }),
+      btn('👤 حسابي', () => go('account')),
+      btn('⛶ ملء الشاشة', fullScreen));
+  },
+  account() {
+    add(el('h2', { textContent: 'حسابي' }));
+    if (!accounts.length) add(el('p', { textContent: 'يرجى العودة للصفحة الرئيسية وفتح حساب' }));
+    accounts.forEach((a, i) => add(el('div', { className: 'box row' },
+      el('span', { textContent: `${a.name} ${a.last} ${a.contact || ''}` }),
+      btn('🗑️ حذف', () => { accounts.splice(i, 1); save('accounts', accounts); render(); }, '', '#c00'))));
+    if (accounts.length) add(btn('➕ إضافة حساب آخر', () => start('login')),
+      btn('📚 المواد', () => go('subjects')));
+  },
+  key() {
+    const input = el('input', { placeholder: 'الكود', dir: 'ltr', autocomplete: 'off' });
+    const check = async () => {
+      const code = input.value.trim().toUpperCase();
+      if (!CONFIG.keyHashes.includes(await sha256(code))) return toast('الكود غير صحيح');
+      if (CONFIG.dbUrl) {
+        const status = await claim(code);
+        if (status === 401 || status === 403) return toast('هذا الكود استُعمل من قبل');
+        if (status !== 200) return toast('خطأ في الاتصال');
+      }
+      unlocked = true; save('unlocked2', true);
+      start(method);
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') check(); };
+    add(el('p', { textContent: 'اكتب الكود أو تواصل مع المطور', style: 'color:#ff4d4d' }),
+      input, btn('دخول', check), btn('تواصل معنا', () => go('contact')));
+  },
+  form() {
+    const fields = ['الاسم', 'اللقب', 'البريد الإلكتروني أو رقم الهاتف']
+      .map(p => el('input', { className: 'dark', placeholder: p, dir: 'auto' }));
+    add(el('h2', { textContent: 'تسجيل الدخول' }), ...fields, btn('تأكيد', () => {
+      const [name, last, contact] = fields.map(f => f.value.trim());
+      if (!name || !last) return toast('اكتب الاسم واللقب');
+      if (!/^\S+@\S+\.\S+$/.test(contact) && !/^\+?\d{9,14}$/.test(contact))
+        return toast('البريد أو رقم الهاتف غير صحيح');
+      accounts.push({ name, last, contact }); save('accounts', accounts);
+      toast('يتم تسجيل الدخول');
+      setTimeout(() => go('subjects'), 1800);
+    }));
+    // اللون الأسود للمستطيلات كما في الطلب
+    fields.forEach(f => f.style.cssText = 'background:#000;color:#fff');
+  },
+  subjects() {
+    add(el('h2', { textContent: 'المواد' }),
+      ...SUBJECTS.map(([s], i) => btn(s, () => go('subject-' + i))),
+      btn('👤 حسابي', () => go('account')));
+  },
+  subject(i) {
+    add(el('h2', { textContent: SUBJECTS[i][0] }),
+      ...TYPES.map((t, j) => btn(t, () => go(`videos-${i}-${j}`))));
+  },
+  videos(i, j) {
+    const [s, teachers] = SUBJECTS[i], t = TYPES[j];
+    add(el('h2', { textContent: `${s}: ${t}` }));
+    const list = teachers.map(n => ['الأستاذ(ة): ' + n, linkFor(s, t, n)]);
+    if (t !== 'ملخصات الدروس') list.push(LANASRI);
+    list.forEach(([text, href]) => add(el('a', { className: 'btn wide', href, textContent: '▶ ' + text, target: '_blank', rel: 'noopener' })));
+  }
+};
+const COLORS = { home: 'yellow', about: 'blue', contact: 'black', notes: 'black', settings: 'gray',
+  account: 'gray', key: 'black', form: 'blue', subjects: 'green', subject: 'brown', videos: 'brown' };
+
+/* ===== 6) التشغيل ===== */
+function render() {
+  let [page, a, b] = (location.hash.slice(1) || 'home').split('-');
+  if (!PAGES[page]) page = 'home';
+  if (['account', 'average'].includes(page) && !unlocked) { method = 'account'; page = 'key'; }
+  if (['subjects', 'subject', 'videos', 'form'].includes(page) && !unlocked) page = 'key';
+  if ((page === 'subject' || page === 'videos') && !SUBJECTS[a]) page = 'home';
+  if (page === 'videos' && !TYPES[b]) page = 'home';
+  app.textContent = '';
+  document.body.className = COLORS[page];
+  PAGES[page](a, b);
+  if (page !== 'home') add(btn('رجوع', () => history.back(), 'corner br'));
+  app.querySelector('button.wide, a.wide')?.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+function dim() { document.getElementById('dim').style.opacity = (100 - light) / 140; }
+let audio;
+document.addEventListener('click', e => {
+  if (!volume || !e.target.closest('button, a')) return;
+  audio ??= new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  gain.gain.value = volume / 500;
+  osc.connect(gain).connect(audio.destination);
+  osc.start(); osc.stop(audio.currentTime + 0.06);
+});
+// التنقل بأسهم جهاز التحكم في التلفاز
+document.addEventListener('keydown', e => {
+  if (!['ArrowUp', 'ArrowDown'].includes(e.key) || e.target.type === 'range') return;
+  const items = [...app.querySelectorAll('button, a, input')];
+  const step = e.key === 'ArrowDown' ? 1 : -1;
+  items[(items.indexOf(document.activeElement) + step + items.length) % items.length]?.focus();
+  e.preventDefault();
+});
+const network = () => document.getElementById('offline').style.display = navigator.onLine ? 'none' : 'flex';
+addEventListener('online', network);
+addEventListener('offline', network);
+addEventListener('hashchange', render);
+dim(); network(); render();
+</script>
+<script>
+'use strict';
+/* ===== حساب معدلي: السنة الثالثة متوسط (دون التقويم) ===== */
+// [المادة، المعامل الافتراضي]. المعامل يمكن تغييره من داخل التطبيق
+const GRADE_SUBJECTS = [
+  ['اللغة العربية', 3], ['الرياضيات', 3], ['اللغة الفرنسية', 2], ['العلوم الطبيعية', 2],
+  ['اللغة الإنجليزية', 2], ['الفيزياء', 2], ['التاريخ والجغرافيا', 2],
+  ['التربية المدنية', 1], ['التربية الإسلامية', 1],
+  // مواد اختيارية: اتركها فارغة إن لم تدرسها
+  ['المعلوماتية', 1], ['التربية التشكيلية أو الموسيقية', 1], ['التربية البدنية', 1], ['اللغة الأمازيغية', 2]
+];
+let grades = load('grades', {});
+
+const oldAccount = PAGES.account;
+PAGES.account = () => {
+  oldAccount();
+  add(btn('🧮 حساب معدلي', () => go('average'), 'wide green'));
+};
+
+COLORS.average = 'blue';
+PAGES.average = () => {
+  add(el('h2', { textContent: 'حساب معدلي' }),
+    el('p', { textContent: 'معدل المادة = (الفرض + الاختبار × 2) ÷ 3' }));
+  const result = el('div', { className: 'box result' });
+  const rows = [];
+
+  const update = () => {
+    let sum = 0, total = 0, weakest = null;
+    rows.forEach(({ name, i, f, e, c, note }) => {
+      grades[name] = { f: f.value, e: e.value, c: c.value };
+      const F = f.value === '' ? null : +f.value, E = e.value === '' ? null : +e.value;
+      const coef = +c.value || 0;
+      const bad = [F, E].some(x => x !== null && (x < 0 || x > 20));
+      note.textContent = bad ? 'العلامة بين 0 و20' : '';
+      if (bad) return;
+      if (F !== null && E === null)
+        note.textContent = `لتصل إلى 10 تحتاج ${((30 - F) / 2).toFixed(2)} في الاختبار`;
+      if (F === null || E === null || !coef) return;
+      const mark = (F + 2 * E) / 3;
+      note.textContent = 'معدل المادة: ' + mark.toFixed(2);
+      sum += mark * coef; total += coef;
+      if (!weakest || mark < weakest.mark) weakest = { name, mark, i };
+    });
+    save('grades', grades);
+    result.textContent = '';
+    if (!total) { result.textContent = 'اكتب علامة الفرض والاختبار ليظهر معدلك'; return; }
+    const avg = sum / total;
+    const msg = avg >= 16 ? '🏆 عبقري! حافظ على مستواك' : avg >= 14 ? '🌟 جيد جداً، اقتربت من القمة'
+      : avg >= 12 ? '👏 جيد، تستطيع أكثر' : avg >= 10 ? '💪 ناجح، واصل الاجتهاد' : '🌱 لا تيأس، البداية من اليوم';
+    result.append(el('h2', { textContent: `معدلك: ${avg.toFixed(2)} / 20` }), el('p', { textContent: msg }));
+    // بصمة التطبيق: أضعف مادة وزر لمراجعتها
+    if (weakest.i < SUBJECTS.length && weakest.mark < 14)
+      result.append(btn(`📚 قوِّ نفسك في ${weakest.name}`, () => go('subject-' + weakest.i), 'wide green'));
+  };
+
+  GRADE_SUBJECTS.forEach(([name, coef], i) => {
+    const old = grades[name] || {};
+    const field = (label, value, max = 20) => el('input', {
+      type: 'number', min: 0, max, step: 0.25, value: value ?? '', placeholder: label,
+      ariaLabel: `${label} ${name}`, inputMode: 'decimal', oninput: () => update()
+    });
+    const f = field('الفرض', old.f), e = field('الاختبار', old.e), c = field('المعامل', old.c ?? coef, 10);
+    const note = el('small');
+    rows.push({ name, i, f, e, c, note });
+    add(el('div', { className: 'box' }, el('b', { textContent: name }),
+      el('div', { className: 'grid' }, el('label', {}, 'الفرض', f), el('label', {}, 'الاختبار', e), el('label', {}, 'المعامل', c)),
+      note));
+  });
+  add(result, btn('مسح العلامات', () => { grades = {}; save('grades', grades); render(); }));
+  update();
+};
+render();
+</script>
+</body>
+</html>
